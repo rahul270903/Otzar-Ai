@@ -15,31 +15,6 @@
   - Server-side JWT (`HS256`) authentication with `scrypt` password hashing, refresh-token rotation + reuse revocation, entity-scoped RBAC permissions, and approval amount ceilings.
   - Append-only `audit_events` PostgreSQL table guarded by an immutability `BEFORE UPDATE OR DELETE` trigger (`prevent_audit_event_mutation()`) plus SHA-256 hash-chain verification (`GET /api/v1/audit/verify`).
 
-## Running Locally (Full-Stack)
-
-### Option A: Docker Compose (PostgreSQL 16 + Backend API)
-```bash
-docker compose up --build
-```
-The API listens on `http://localhost:4000` (Swagger docs at `http://localhost:4000/docs`) and PostgreSQL runs on `localhost:5432`.
-
-### Option B: Local Node Development (PostgreSQL or Embedded PGlite)
-1. **Backend (`server/`):**
-   ```bash
-   cd server
-   cp .env.example .env
-   npm install
-   # For embedded zero-dependency Postgres mode set USE_PGLITE=true in .env
-   npm run db:migrate
-   npm run db:seed
-   npm run dev
-   ```
-2. **Frontend (root):**
-   ```bash
-   cp .env.example .env.local
-   npm install
-   npm run dev
-   ```
 
 ## Demo Seed Accounts (Local Development Only)
 
