@@ -22,6 +22,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { usePlatform } from '../store/PlatformContext'
+import { usePos } from '../store/PosContext'
 import {
   computeCashPosition,
   computeFinancialStatements,
@@ -37,8 +38,12 @@ const CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'SGD', 'AED']
 
 export function DashboardPage() {
   const { state, activeUser, setDisplayCurrency, actOnAIRecommendation } = usePlatform()
+  const { posState } = usePos()
   const navigate = useNavigate()
   const [dateRange, setDateRange] = useState<'MTD' | 'QTD' | 'YTD'>('QTD')
+  const posSalesTotalCents = posState.sales
+    .filter((s) => s.status !== 'Voided')
+    .reduce((sum, s) => sum + s.totalCents, 0)
 
   const pendingApprovals = state.approvals.filter((a) => a.status === 'Pending' || a.status === 'UnderReview').length
 
@@ -282,6 +287,9 @@ export function DashboardPage() {
           </button>
           <button type="button" onClick={() => navigate('/governance')} className="hover:underline">
             Open Audit Cases: <strong>{state.reviewCases.filter((r) => r.status === 'Open' || r.status === 'UnderReview').length}</strong>
+          </button>
+          <button type="button" onClick={() => navigate('/pos/analytics')} className="hover:underline">
+            Retail POS Sales: <strong>{formatMoney(conv(posSalesTotalCents), cur)}</strong>
           </button>
         </div>
         <button type="button" onClick={() => navigate('/reporting')} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">

@@ -23,7 +23,7 @@ import type {
 import { addCents, subCents } from '../utils/money'
 import { usePlatform } from './PlatformContext'
 
-const POS_STORAGE_KEY = 'otzar_pos_state_v1'
+const POS_STORAGE_KEY = 'otzar_pos_state_v2'
 
 function posUid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`

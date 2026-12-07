@@ -31,8 +31,10 @@ test.describe('OTZAR Ai Point of Sale (POS) End-to-End Suite', () => {
     const monitor = attachErrorMonitor(page)
     await resetPrototypeStorage(page)
 
-    // 1. Create a new tracked product
+    // 1. Create a new tracked product & verify sidebar highlights ONLY Products & Catalog (not POS Terminal)
     await navigateViaSidebar(page, 'Products & Catalog', 'Products & Catalog')
+    await expect(page.getByRole('link', { name: 'POS Terminal' }).first()).not.toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name: 'Products & Catalog' }).first()).toHaveAttribute('aria-current', 'page')
     await page.getByRole('button', { name: /New Product/i }).click()
     await page.getByPlaceholder(/OTZAR NFC Reader Dock/i).fill('OTZAR E2E NFC Dock')
     await page.getByRole('button', { name: 'Save Product' }).click()

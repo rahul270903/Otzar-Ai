@@ -47,6 +47,7 @@ export function PosTerminalPage() {
     activeStore,
     activeRegister,
     activeSession,
+    setActiveStore,
     getProductStock,
     completeSale,
     holdSale,
@@ -384,9 +385,18 @@ export function PosTerminalPage() {
           <Badge variant={activeSession ? 'emerald' : 'rose'}>
             {activeSession ? `Shift Open • ${activeRegister?.code}` : 'Register Closed'}
           </Badge>
-          <span className="font-semibold text-slate-800 dark:text-slate-100">
-            {activeStore.name} ({activeStore.currency})
-          </span>
+          <select
+            value={activeStore.id}
+            onChange={(e) => setActiveStore(e.target.value)}
+            aria-label="Select retail store"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            {posState.stores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({s.currency})
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex items-center gap-2">
           {posState.heldSales.length > 0 && (
@@ -766,8 +776,29 @@ export function PosTerminalPage() {
           </div>
 
           {tenderMode === 'Cash' && (
-            <div className="space-y-2 rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
-              <label className="block font-medium">Cash Tendered ({activeStore.currency})</label>
+            <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-800">
+              <div className="flex items-center justify-between">
+                <label className="font-medium">Cash Tendered ({activeStore.currency})</label>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCashTenderedInput((totals.totalCents / 100).toFixed(2))}
+                    className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  >
+                    Exact
+                  </button>
+                  {[50, 100, 200, 500].map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setCashTenderedInput(amt.toFixed(2))}
+                      className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-700"
+                    >
+                      ${amt}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <input
                 type="number"
                 step="0.01"

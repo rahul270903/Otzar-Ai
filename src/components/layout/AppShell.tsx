@@ -212,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <NavLink
                     key={item.path}
                     to={item.path}
-                    end={item.path === '/'}
+                    end={item.path === '/' || item.path === '/pos'}
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       `group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition-all duration-150 ${

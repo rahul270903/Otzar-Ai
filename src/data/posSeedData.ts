@@ -1,7 +1,11 @@
 import type { POSState, Product } from '../types/pos'
 
+function escXml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 function svgThumb(bg: string, label: string, sub: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg}"/><stop offset="100%" stop-color="#0A1628"/></linearGradient></defs><rect width="320" height="200" rx="16" fill="url(#g)"/><circle cx="265" cy="40" r="32" fill="rgba(16,185,129,0.18)"/><text x="24" y="102" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff">${label}</text><text x="24" y="132" font-family="Inter,Arial,sans-serif" font-size="13" fill="#94a3b8">${sub}</text></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg}"/><stop offset="100%" stop-color="#0A1628"/></linearGradient></defs><rect width="320" height="200" rx="16" fill="url(#g)"/><circle cx="265" cy="40" r="32" fill="rgba(16,185,129,0.18)"/><text x="24" y="102" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff">${escXml(label)}</text><text x="24" y="132" font-family="Inter,Arial,sans-serif" font-size="13" fill="#94a3b8">${escXml(sub)}</text></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
