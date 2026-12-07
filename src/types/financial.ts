@@ -122,6 +122,7 @@ export type JournalSource =
   | 'AR'
   | 'Bank'
   | 'Treasury'
+  | 'POS'
   | 'AI_Suggested'
   | 'Reversal'
 

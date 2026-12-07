@@ -66,5 +66,12 @@ npm run test:e2e
 
 ## Resetting & Reseeding the Demo Environment
 
-- **Browser Prototype Data:** Navigate to `/settings` (`Company & Platform Settings`) and click **Reset Sample Prototype Data**, or clear `localStorage` key `otzar_ai_state_v1` and refresh.
+- **Browser Prototype Data:** Navigate to `/settings` (`Company & Platform Settings`) and click **Reset Sample Prototype Data**, or clear `localStorage` keys `otzar_ai_state_v1` and `otzar_pos_state_v1` and refresh.
 - **PostgreSQL Backend Data:** Run `cd server && npm run db:migrate && npm run db:seed` (idempotent).
+
+## Point of Sale (POS) & Commerce Operations
+
+The **Commerce & Sales** module (`src/pages/pos/*`, `src/store/PosContext.tsx`, `src/services/posEngine.ts`) is integrated directly into OTZAR Ai:
+- **8 Sidebar Workspaces:** POS Terminal (`/pos`), Products & Catalog (`/pos/products`), Inventory Management (`/pos/inventory`), Sales & Transactions (`/pos/sales`), Customers & Loyalty (`/pos/customers`), Stores & Registers (`/pos/stores`), Cash Management (`/pos/cash`), and Sales Analytics (`/pos/analytics`).
+- **Inventory & Costing:** Store-level inventory with Weighted Average Cost (WAC) valuation, low-stock alerts, stock receipts, inter-store transfers, cycle-count adjustments, and negative-stock policy guard.
+- **Accounting & Treasury Integration:** Completed sales post balanced GL entries (Cash/Card/Digital/AR Debit, Sales Revenue & Output Tax Credit, plus COGS/Inventory entries for tracked items), sync Card/Digital clearing & Cash Drops to Banking & KESAFOR Treasury, and share AR customer records without duplication. Card and Digital authorizations are **simulated locally**.

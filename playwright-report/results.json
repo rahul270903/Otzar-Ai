@@ -17,7 +17,7 @@
     "grepInvert": null,
     "maxFailures": 0,
     "metadata": {
-      "actualWorkers": 3
+      "actualWorkers": 4
     },
     "preserveOutput": "always",
     "projects": [
@@ -26,7 +26,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 3
+          "actualWorkers": 4
         },
         "id": "",
         "name": "",
@@ -46,7 +46,7 @@
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
-          "actualWorkers": 3
+          "actualWorkers": 4
         },
         "name": "",
         "testDir": "D:\\Seiretsu\\OTZAR-Ai\\e2e",
@@ -132,12 +132,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4206,
+                      "duration": 3397,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:52.160Z",
+                      "startTime": "2026-12-07T19:48:07.675Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -166,12 +166,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1630,
+                      "duration": 1824,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:56.631Z",
+                      "startTime": "2026-12-07T19:48:11.305Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -200,12 +200,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2274,
+                      "duration": 2213,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:58.282Z",
+                      "startTime": "2026-12-07T19:48:13.192Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -234,12 +234,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1781,
+                      "duration": 2101,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:00.595Z",
+                      "startTime": "2026-12-07T19:48:15.429Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -250,6 +250,91 @@
               "id": "86f02ca5a52ec0000851-c2b0e5db198b34cf0806",
               "file": "coreFinanceWorkflows.spec.ts",
               "line": 67,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "posCommerce.spec.ts",
+      "file": "posCommerce.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "OTZAR Ai Point of Sale (POS) End-to-End Suite",
+          "file": "posCommerce.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "supports direct navigation and refresh across all 8 POS routes without errors",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 7476,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T19:48:07.705Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7434155efd8698822fa6-1f8817e82e0ac594e614",
+              "file": "posCommerce.spec.ts",
+              "line": 16,
+              "column": 3
+            },
+            {
+              "title": "End-to-End Commerce Flow: Create Product -> Receive Stock -> POS Cash Sale -> Receipt -> Inventory & GL Check -> Refund",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 45000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 8733,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-07T19:48:15.405Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "7434155efd8698822fa6-b3c02547df5c9db18142",
+              "file": "posCommerce.spec.ts",
+              "line": 30,
               "column": 3
             }
           ]
@@ -282,15 +367,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 5724,
+                      "duration": 5730,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:52.161Z",
+                      "startTime": "2026-12-07T19:48:07.706Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -316,15 +401,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 3992,
+                      "duration": 4301,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:58.195Z",
+                      "startTime": "2026-12-07T19:48:13.715Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -350,15 +435,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 1634,
+                      "duration": 2053,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:02.212Z",
+                      "startTime": "2026-12-07T19:48:18.040Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -384,15 +469,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 1302,
+                      "duration": 1344,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:03.861Z",
+                      "startTime": "2026-12-07T19:48:20.111Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -418,15 +503,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 1255,
+                      "duration": 1379,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:05.175Z",
+                      "startTime": "2026-12-07T19:48:21.469Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -452,15 +537,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 2,
+                      "parallelIndex": 2,
                       "status": "passed",
-                      "duration": 1334,
+                      "duration": 1428,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:06.441Z",
+                      "startTime": "2026-12-07T19:48:22.863Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -503,15 +588,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 2,
-                      "parallelIndex": 2,
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
                       "status": "passed",
-                      "duration": 4349,
+                      "duration": 3584,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:52.178Z",
+                      "startTime": "2026-12-07T19:48:07.705Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -537,15 +622,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 2,
-                      "parallelIndex": 2,
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
                       "status": "passed",
-                      "duration": 2276,
+                      "duration": 3053,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:56.821Z",
+                      "startTime": "2026-12-07T19:48:11.584Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -571,15 +656,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 2,
-                      "parallelIndex": 2,
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
                       "status": "passed",
-                      "duration": 3200,
+                      "duration": 3342,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:23:59.119Z",
+                      "startTime": "2026-12-07T19:48:14.701Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -605,15 +690,15 @@
                   "projectName": "",
                   "results": [
                     {
-                      "workerIndex": 2,
-                      "parallelIndex": 2,
+                      "workerIndex": 3,
+                      "parallelIndex": 3,
                       "status": "passed",
-                      "duration": 1847,
+                      "duration": 2179,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-07T19:24:02.335Z",
+                      "startTime": "2026-12-07T19:48:18.089Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -633,9 +718,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-07T19:23:47.445Z",
-    "duration": 21023.007,
-    "expected": 14,
+    "startTime": "2026-12-07T19:48:02.992Z",
+    "duration": 21826.266,
+    "expected": 16,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0
