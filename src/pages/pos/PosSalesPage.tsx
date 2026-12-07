@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Printer, RotateCcw, Search, XCircle } from 'lucide-react'
+import { ArrowLeftRight, Printer, RotateCcw, Search, XCircle } from 'lucide-react'
 import { Badge, statusVariant } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { Modal } from '../../components/ui/Modal'
@@ -10,13 +10,15 @@ import { formatMoney } from '../../utils/money'
 
 export function PosSalesPage() {
   const { notify } = usePlatform()
-  const { posState, voidSale, processRefund } = usePos()
+  const { posState, activeStore, voidSale, processRefund, completeSale, getProductStock } = usePos()
 
   const [search, setSearch] = useState('')
   const [storeFilter, setStoreFilter] = useState('ALL')
   const [methodFilter, setMethodFilter] = useState('ALL')
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null)
   const [refundTarget, setRefundTarget] = useState<Sale | null>(null)
+  const [exchangeTarget, setExchangeTarget] = useState<Sale | null>(null)
+  const [exchangeProdId, setExchangeProdId] = useState(posState.products[0]?.id ?? '')
   const [refundReason, setRefundReason] = useState('Customer requested return')
   const [restock, setRestock] = useState(true)
   const [refundMethod, setRefundMethod] = useState<Refund['method']>('Cash')
@@ -59,6 +61,72 @@ export function PosSalesPage() {
     })
     if (!res.ok) notify({ type: 'error', title: 'Refund blocked', description: res.error })
     else setRefundTarget(null)
+  }
+
+  const handleExchangeSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!exchangeTarget) return
+    const res = processRefund({
+      saleId: exchangeTarget.id,
+      method: 'Cash',
+      reason: `Retail Exchange for ${exchangeProdId}`,
+      items: exchangeTarget.items.map((i) => ({
+        saleItemId: i.id,
+        productId: i.productId,
+        name: i.name,
+        quantity: i.quantity,
+        refundAmountCents: i.lineTotalCents,
+        restock: true,
+      })),
+    })
+    if (!res.ok) {
+      notify({ type: 'error', title: 'Exchange failed', description: res.error })
+      return
+    }
+    const replacement = posState.products.find((p) => p.id === exchangeProdId)
+    if (replacement) {
+      const stock = getProductStock(activeStore.id, replacement.id)
+      const taxCents = Math.round((replacement.sellingPriceCents * replacement.taxRatePct) / 100)
+      const totalCents = replacement.sellingPriceCents + taxCents
+      completeSale({
+        items: [
+          {
+            id: `ex-${Date.now()}`,
+            productId: replacement.id,
+            sku: replacement.sku,
+            name: replacement.name,
+            quantity: 1,
+            unitPriceCents: replacement.sellingPriceCents,
+            unitCostCents: stock.weightedAvgCostCents || replacement.costPriceCents,
+            discountCents: 0,
+            taxRatePct: replacement.taxRatePct,
+            taxCents,
+            lineTotalCents: totalCents,
+          },
+        ],
+        subtotalCents: replacement.sellingPriceCents,
+        lineDiscountCents: 0,
+        orderDiscountCents: 0,
+        loyaltyDiscountCents: 0,
+        taxCents,
+        totalCents,
+        cogsCents: stock.weightedAvgCostCents || replacement.costPriceCents,
+        payments: [
+          {
+            id: `ex-pay-${Date.now()}`,
+            method: 'Cash',
+            amountCents: totalCents,
+            reference: `EXCH-${Date.now().toString().slice(-4)}`,
+            isSimulated: false,
+            status: 'Authorized',
+          },
+        ],
+        customerId: exchangeTarget.customerId,
+        customerName: exchangeTarget.customerName,
+        notes: `Exchange replacement for ${exchangeTarget.receiptNumber}`,
+      })
+    }
+    setExchangeTarget(null)
   }
 
   return (
@@ -114,6 +182,13 @@ export function PosSalesPage() {
                   <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                     {s.status === 'Completed' && (
                       <div className="inline-flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setExchangeTarget(s)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                        >
+                          <ArrowLeftRight className="h-3 w-3" /> Exchange
+                        </button>
                         <button
                           type="button"
                           onClick={() => setRefundTarget(s)}
@@ -206,6 +281,22 @@ export function PosSalesPage() {
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setRefundTarget(null)} className="rounded-xl border px-3 py-2">Cancel</button>
             <button type="submit" className="rounded-xl bg-rose-600 px-4 py-2 font-semibold text-white">Process Refund</button>
+          </div>
+        </form>
+      </Modal>
+      <Modal open={!!exchangeTarget} onClose={() => setExchangeTarget(null)} title={`Retail Exchange — ${exchangeTarget?.receiptNumber ?? ''}`}>
+        <form onSubmit={handleExchangeSubmit} className="space-y-3 text-xs">
+          <p className="text-slate-600 dark:text-slate-300">
+            Returns original item(s) to inventory and issues a replacement retail item.
+          </p>
+          <select value={exchangeProdId} onChange={(e) => setExchangeProdId(e.target.value)} className="w-full rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+            {posState.products.filter((p) => !p.archived).map((p) => (
+              <option key={p.id} value={p.id}>{p.sku} — {p.name} ({formatMoney(p.sellingPriceCents)})</option>
+            ))}
+          </select>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setExchangeTarget(null)} className="rounded-xl border px-3 py-2">Cancel</button>
+            <button type="submit" className="rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white">Complete Exchange</button>
           </div>
         </form>
       </Modal>
