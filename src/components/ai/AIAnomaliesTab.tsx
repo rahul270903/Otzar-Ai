@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertOctagon, ArrowRight, ShieldAlert } from 'lucide-react'
 import { usePlatform } from '../../store/PlatformContext'
+import { usePos } from '../../store/PosContext'
 import { detectExtendedAnomalies } from '../../services/aiIntelligenceEngine'
 import type { ReviewCase } from '../../types/financial'
 import { formatMoney } from '../../utils/money'
@@ -11,9 +12,10 @@ import { Modal } from '../ui/Modal'
 
 export function AIAnomaliesTab() {
   const { state, createReviewCase, updateReviewCase } = usePlatform()
+  const { posState } = usePos()
   const navigate = useNavigate()
 
-  const anomalies = useMemo(() => detectExtendedAnomalies(state), [state])
+  const anomalies = useMemo(() => detectExtendedAnomalies(state, posState), [state, posState])
   const [selectedCase, setSelectedCase] = useState<ReviewCase | null>(null)
   const [assignee, setAssignee] = useState('David Lindqvist')
   const [notes, setNotes] = useState('')

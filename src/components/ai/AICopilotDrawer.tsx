@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bot, Copy, Send, ShieldAlert, Sparkles, X } from 'lucide-react'
 import { usePlatform } from '../../store/PlatformContext'
+import { usePos } from '../../store/PosContext'
 import { answerCopilotQuery } from '../../services/aiIntelligenceEngine'
 import { Badge } from '../ui/Badge'
 
@@ -32,6 +33,7 @@ export function AICopilotDrawer({
   onClose: () => void
 }) {
   const { state, notify } = usePlatform()
+  const { posState } = usePos()
   const navigate = useNavigate()
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -47,7 +49,7 @@ export function AICopilotDrawer({
     const trimmed = text.trim()
     if (!trimmed) return
     const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', text: trimmed }
-    const res = answerCopilotQuery(trimmed, state)
+    const res = answerCopilotQuery(trimmed, state, posState)
     const reply: ChatMessage = {
       id: `ai-${Date.now()}`,
       role: 'assistant',

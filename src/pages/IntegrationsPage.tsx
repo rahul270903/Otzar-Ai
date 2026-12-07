@@ -16,7 +16,11 @@ import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { loadApiSession } from '../services/apiClient'
 import { otzarApi } from '../services/api/otzarApi'
+import { TransactionExplorerModal } from '../components/pos/TransactionExplorerModal'
+import { analyzeIntegrationHealth, buildUnifiedTransactions } from '../services/unifiedTransactionEngine'
 import { usePlatform } from '../store/PlatformContext'
+import { usePos } from '../store/PosContext'
+import type { UnifiedTransactionRecord } from '../types/unifiedTransaction'
 import { formatMoney } from '../utils/money'
 
 type TabKey = 'monitor' | 'copilot' | 'ocr' | 'banking'
@@ -796,6 +800,112 @@ export function IntegrationsPage() {
           </Card>
         </div>
       )}
+      {/* Cross-Module Integration Health & Traceability */}
+      <IntegrationHealthPanel />
     </div>
+  )
+}
+
+function IntegrationHealthPanel() {
+  const { state, notify } = usePlatform()
+  const { posState } = usePos()
+  const [resolvedIds, setResolvedIds] = useState<string[]>([])
+  const [traceTarget, setTraceTarget] = useState<UnifiedTransactionRecord | null>(null)
+
+  const health = useMemo(() => analyzeIntegrationHealth(state, posState), [state, posState])
+  const unified = useMemo(() => buildUnifiedTransactions(state, posState), [state, posState])
+  const visibleIssues = health.issues.filter((i) => !resolvedIds.includes(i.id))
+
+  return (
+    <Card
+      title="Cross-Module Integration Health & Traceability"
+      subtitle="Live reconciliation across POS, Inventory, General Ledger, Banking, and KESAFOR Treasury"
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <span className="text-slate-500">Integration Health Score</span>
+            <p className="mt-1 text-lg font-bold text-emerald-600">{health.healthScorePct}%</p>
+            <span className="text-[11px] text-slate-400">
+              {health.healthyCount}/{health.totalTransactionsChecked} transactions linked
+            </span>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <span className="text-slate-500">POS Net Sales</span>
+            <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+              {formatMoney(health.posRevenueCents, 'USD')}
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <span className="text-slate-500">GL Posted POS Revenue</span>
+            <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+              {formatMoney(health.glPosRevenueCents, 'USD')}
+            </p>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+            <span className="text-slate-500">Unsettled Card Clearing</span>
+            <p className="mt-1 text-lg font-bold text-amber-600">
+              {formatMoney(health.unsettledCardCents, 'USD')}
+            </p>
+          </div>
+        </div>
+
+        {visibleIssues.length === 0 ? (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+            All cross-module connections are healthy and reconciled.
+          </div>
+        ) : (
+          <div className="divide-y rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            {visibleIssues.slice(0, 8).map((issue) => (
+              <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant={
+                        issue.severity === 'Critical'
+                          ? 'rose'
+                          : issue.severity === 'Warning'
+                            ? 'amber'
+                            : 'sky'
+                      }
+                    >
+                      {issue.severity}
+                    </Badge>
+                    <span className="font-semibold text-slate-900 dark:text-white">{issue.title}</span>
+                  </div>
+                  <p className="mt-0.5 text-slate-500">{issue.description}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {unified.find((u) => u.referenceNumber === issue.referenceNumber) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTraceTarget(
+                          unified.find((u) => u.referenceNumber === issue.referenceNumber) ?? null,
+                        )
+                      }
+                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                    >
+                      Inspect
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResolvedIds((prev) => [...prev, issue.id])
+                      notify({ title: `Exception ${issue.referenceNumber} marked reviewed`, type: 'success' })
+                    }}
+                    className="rounded-lg bg-slate-900 px-2.5 py-1.5 font-medium text-white hover:bg-slate-800 dark:bg-emerald-600"
+                  >
+                    Mark Reviewed
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <TransactionExplorerModal transaction={traceTarget} onClose={() => setTraceTarget(null)} />
+    </Card>
   )
 }

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { usePlatform } from '../../store/PlatformContext'
+import { usePos } from '../../store/PosContext'
 import {
   detectExtendedAnomalies,
   generateExecutiveSummaryReport,
@@ -23,13 +24,14 @@ import { Card, KpiCard } from '../ui/Card'
 
 export function AIOverviewTab() {
   const { state, actOnAIRecommendation, dismissAIRecommendation, notify } = usePlatform()
+  const { posState } = usePos()
   const navigate = useNavigate()
 
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [minConf, setMinConf] = useState('0')
 
-  const anomalies = useMemo(() => detectExtendedAnomalies(state), [state])
+  const anomalies = useMemo(() => detectExtendedAnomalies(state, posState), [state, posState])
   const duplicates = useMemo(() => detectDuplicateSupplierInvoices(state.supplierInvoices), [state.supplierInvoices])
   const unmatchedRecon = useMemo(
     () => state.bankTransactions.filter((t) => t.status === 'Unmatched' && t.suggestedMatchId).length,

@@ -1,16 +1,24 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeftRight, Printer, RotateCcw, Search, XCircle } from 'lucide-react'
+import { ArrowLeftRight, GitBranch, Printer, RotateCcw, Search, XCircle } from 'lucide-react'
+import { TransactionExplorerModal } from '../../components/pos/TransactionExplorerModal'
 import { Badge, statusVariant } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { Modal } from '../../components/ui/Modal'
+import { buildUnifiedTransactions } from '../../services/unifiedTransactionEngine'
 import { usePlatform } from '../../store/PlatformContext'
 import { usePos } from '../../store/PosContext'
 import type { Refund, Sale } from '../../types/pos'
+import type { UnifiedTransactionRecord } from '../../types/unifiedTransaction'
 import { formatMoney } from '../../utils/money'
 
 export function PosSalesPage() {
-  const { notify } = usePlatform()
+  const { state, notify } = usePlatform()
   const { posState, activeStore, voidSale, processRefund, completeSale, getProductStock } = usePos()
+  const [traceTarget, setTraceTarget] = useState<UnifiedTransactionRecord | null>(null)
+  const unifiedMap = useMemo(
+    () => new Map(buildUnifiedTransactions(state, posState).map((u) => [u.id, u])),
+    [state, posState],
+  )
 
   const [search, setSearch] = useState('')
   const [storeFilter, setStoreFilter] = useState('ALL')
@@ -257,7 +265,18 @@ export function PosSalesPage() {
                 </div>
               ))}
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const u = unifiedMap.get(selectedSale.id) ?? null
+                  setSelectedSale(null)
+                  setTraceTarget(u)
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+              >
+                <GitBranch className="h-3.5 w-3.5" /> Traceability
+              </button>
               <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 font-semibold text-white dark:bg-emerald-600">
                 <Printer className="h-3.5 w-3.5" /> Reprint Receipt
               </button>
@@ -265,6 +284,8 @@ export function PosSalesPage() {
           </div>
         )}
       </Modal>
+
+      <TransactionExplorerModal transaction={traceTarget} onClose={() => setTraceTarget(null)} />
 
       <Modal open={!!refundTarget} onClose={() => setRefundTarget(null)} title={`Refund ${refundTarget?.receiptNumber ?? ''}`}>
         <form onSubmit={handleRefundSubmit} className="space-y-3 text-xs">

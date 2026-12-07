@@ -4,6 +4,7 @@ import type {
   PlatformState,
   TransactionClassificationSuggestion,
 } from '../types/financial'
+import type { POSState } from '../types/pos'
 import { convertCents, formatMoney, subCents } from '../utils/money'
 import {
   computeCashPosition,
@@ -22,10 +23,213 @@ export interface CopilotResponse {
   followUps: string[]
 }
 
-export function answerCopilotQuery(prompt: string, state: PlatformState): CopilotResponse {
+export function answerCopilotQuery(
+  prompt: string,
+  state: PlatformState,
+  posState?: POSState,
+): CopilotResponse {
   const q = prompt.trim().toLowerCase()
   const cur = state.displayCurrency
   const conv = (cents: number) => convertCents(cents, 'USD', cur)
+
+  // POS & Retail Intelligence (when posState is provided)
+  if (posState) {
+    const activeSales = posState.sales.filter((s) => s.status !== 'Voided')
+    const todayStr = new Date().toISOString().slice(0, 10)
+    const todaySales = activeSales.filter((s) => s.date === todayStr)
+    const totalSalesCents = activeSales.reduce((sum, s) => sum + s.totalCents, 0)
+    const netSalesCents = activeSales.reduce(
+      (sum, s) => sum + (s.subtotalCents - s.lineDiscountCents - s.orderDiscountCents - s.loyaltyDiscountCents),
+      0,
+    )
+    const totalCogsCents = activeSales.reduce((sum, s) => sum + s.cogsCents, 0)
+    const grossProfitCents = netSalesCents - totalCogsCents
+
+    if (q.includes('sell today') || q.includes('sold today') || q.includes('today sales')) {
+      const todayTotal = todaySales.reduce((sum, s) => sum + s.totalCents, 0)
+      return {
+        text:
+          todaySales.length > 0
+            ? `Today (${todayStr}), OTZAR POS recorded ${todaySales.length} completed sale(s) totaling ${formatMoney(conv(todayTotal), cur)}. Across all recorded periods, ${activeSales.length} POS sales total ${formatMoney(conv(totalSalesCents), cur)}.`
+            : `No POS sales have been recorded for today (${todayStr}) yet. Total historical POS sales across ${activeSales.length} transactions equal ${formatMoney(conv(totalSalesCents), cur)}.`,
+        refs: todaySales.slice(0, 4).map((s) => s.receiptNumber),
+        structuredRows: [
+          { label: 'Today Transactions', value: String(todaySales.length) },
+          { label: 'Today Gross Sales', value: formatMoney(conv(todayTotal), cur) },
+          { label: 'All-Time POS Sales', value: formatMoney(conv(totalSalesCents), cur) },
+        ],
+        actionPath: '/pos/sales',
+        actionLabel: 'Open POS Sales',
+        followUps: ['Which store generated the most revenue?', 'What were our top-selling products?'],
+      }
+    }
+
+    if (q.includes('which store') || q.includes('store generated') || q.includes('store performance')) {
+      const byStore = new Map<string, number>()
+      for (const s of activeSales) {
+        byStore.set(s.storeId, (byStore.get(s.storeId) ?? 0) + s.totalCents)
+      }
+      const ranked = Array.from(byStore.entries())
+        .map(([storeId, cents]) => ({
+          name: posState.stores.find((st) => st.id === storeId)?.name ?? storeId,
+          cents,
+        }))
+        .sort((a, b) => b.cents - a.cents)
+      const top = ranked[0]
+      return {
+        text: top
+          ? `${top.name} generated the highest POS revenue at ${formatMoney(conv(top.cents), cur)} across ${activeSales.length} total retail transactions.`
+          : 'No store sales data is available yet.',
+        refs: posState.stores.map((st) => st.code),
+        structuredRows: ranked.slice(0, 4).map((r) => ({
+          label: r.name,
+          value: formatMoney(conv(r.cents), cur),
+        })),
+        actionPath: '/pos/analytics',
+        actionLabel: 'Open Sales Analytics',
+        followUps: ['What were our top-selling products?', 'What is our gross profit?'],
+      }
+    }
+
+    if (q.includes('top-selling') || q.includes('top selling') || q.includes('best selling')) {
+      const byProd = new Map<string, { name: string; qty: number; revCents: number }>()
+      for (const s of activeSales) {
+        for (const item of s.items) {
+          const prev = byProd.get(item.productId) ?? { name: item.name, qty: 0, revCents: 0 }
+          prev.qty += item.quantity
+          prev.revCents += item.lineTotalCents
+          byProd.set(item.productId, prev)
+        }
+      }
+      const topProds = Array.from(byProd.values()).sort((a, b) => b.revCents - a.revCents).slice(0, 5)
+      return {
+        text:
+          topProds.length > 0
+            ? `Top-selling retail product by revenue is ${topProds[0].name} (${topProds[0].qty} units, ${formatMoney(conv(topProds[0].revCents), cur)}).`
+            : 'No product sales have been recorded yet.',
+        refs: topProds.map((p) => p.name),
+        structuredRows: topProds.map((p) => ({
+          label: `${p.name} (${p.qty} units)`,
+          value: formatMoney(conv(p.revCents), cur),
+        })),
+        actionPath: '/pos/analytics',
+        actionLabel: 'View Product Analytics',
+        followUps: ['Which products are approaching reorder levels?', 'What is our gross profit?'],
+      }
+    }
+
+    if (q.includes('pos revenue') && (q.includes('general ledger') || q.includes('gl') || q.includes('posted'))) {
+      const glPosRevCents = state.journalEntries
+        .filter((je) => je.source === 'POS' && je.status === 'Posted')
+        .reduce((sum, je) => {
+          const rev = je.lines
+            .filter((l) => l.accountId === 'acc-4000' || l.accountName.toLowerCase().includes('revenue'))
+            .reduce((s, l) => s + l.creditCents - l.debitCents, 0)
+          return sum + rev
+        }, 0)
+      const diff = netSalesCents - glPosRevCents
+      return {
+        text: `POS net sales total ${formatMoney(conv(netSalesCents), cur)}, and ${formatMoney(conv(glPosRevCents), cur)} of POS revenue is posted to the General Ledger (variance: ${formatMoney(conv(diff), cur)}).`,
+        refs: state.journalEntries.filter((je) => je.source === 'POS').slice(0, 4).map((je) => je.id),
+        structuredRows: [
+          { label: 'POS Net Sales', value: formatMoney(conv(netSalesCents), cur) },
+          { label: 'GL Posted POS Revenue', value: formatMoney(conv(glPosRevCents), cur) },
+          { label: 'Variance', value: formatMoney(conv(diff), cur) },
+        ],
+        actionPath: '/gl',
+        actionLabel: 'Open General Ledger',
+        followUps: ['Are there unreconciled card settlements?', 'What is our gross profit?'],
+      }
+    }
+
+    if (q.includes('card settlement') || q.includes('unreconciled') || q.includes('bank settlement')) {
+      const unsettled = state.bankTransactions.filter(
+        (bt) =>
+          bt.status === 'Unmatched' &&
+          (bt.description.toLowerCase().includes('card clearing') ||
+            bt.description.toLowerCase().includes('digital clearing') ||
+            bt.reference.startsWith('POS-')),
+      )
+      const unsettledCents = unsettled.reduce((s, bt) => s + Math.max(0, bt.amountCents), 0)
+      return {
+        text:
+          unsettled.length > 0
+            ? `There are ${unsettled.length} POS card/digital clearing transaction(s) awaiting bank settlement totaling ${formatMoney(conv(unsettledCents), cur)}.`
+            : 'All POS card and digital clearing transactions are currently reconciled in Banking.',
+        refs: unsettled.slice(0, 4).map((bt) => bt.reference),
+        structuredRows: [
+          { label: 'Pending Settlements', value: String(unsettled.length) },
+          { label: 'Unreconciled Amount', value: formatMoney(conv(unsettledCents), cur) },
+        ],
+        actionPath: '/banking',
+        actionLabel: 'Open Banking & Recon',
+        followUps: ['How much POS revenue has been posted to the General Ledger?'],
+      }
+    }
+
+    if (q.includes('gross profit') || q.includes('cogs') || q.includes('margin')) {
+      const marginPct = netSalesCents > 0 ? ((grossProfitCents / netSalesCents) * 100).toFixed(1) : '0.0'
+      return {
+        text: `Retail POS Gross Profit is ${formatMoney(conv(grossProfitCents), cur)} (${marginPct}% margin) on ${formatMoney(conv(netSalesCents), cur)} net sales and ${formatMoney(conv(totalCogsCents), cur)} COGS.`,
+        refs: ['POS-NET-SALES', 'POS-COGS'],
+        structuredRows: [
+          { label: 'POS Net Sales', value: formatMoney(conv(netSalesCents), cur) },
+          { label: 'POS COGS', value: formatMoney(conv(totalCogsCents), cur) },
+          { label: 'Gross Profit', value: `${formatMoney(conv(grossProfitCents), cur)} (${marginPct}%)` },
+        ],
+        actionPath: '/pos/analytics',
+        actionLabel: 'Open Sales Analytics',
+        followUps: ['What were our top-selling products?'],
+      }
+    }
+
+    if (q.includes('reorder') || q.includes('low stock') || q.includes('approaching reorder')) {
+      const lowStock = posState.inventory
+        .map((inv) => {
+          const prod = posState.products.find((p) => p.id === inv.productId)
+          const store = posState.stores.find((st) => st.id === inv.storeId)
+          return { inv, prod, store }
+        })
+        .filter((x) => x.prod?.trackInventory && x.inv.onHandQty <= (x.prod?.reorderThreshold ?? 0))
+      return {
+        text:
+          lowStock.length > 0
+            ? `${lowStock.length} store-product location(s) are at or below reorder threshold.`
+            : 'All tracked retail products are currently above their reorder thresholds.',
+        refs: lowStock.slice(0, 5).map((x) => x.prod?.sku ?? x.inv.productId),
+        structuredRows: lowStock.slice(0, 5).map((x) => ({
+          label: `${x.prod?.name ?? x.inv.productId} (${x.store?.code ?? x.inv.storeId})`,
+          value: `${x.inv.onHandQty} on hand (min ${x.prod?.reorderThreshold ?? 0})`,
+        })),
+        actionPath: '/pos/inventory',
+        actionLabel: 'Open Inventory',
+        followUps: ['What were our top-selling products?'],
+      }
+    }
+
+    if (q.includes('refund') || q.includes('discount')) {
+      const totalRefundsCents = posState.refunds.reduce((s, r) => s + r.totalRefundCents, 0)
+      const highDiscountSales = activeSales.filter(
+        (s) =>
+          s.subtotalCents > 0 &&
+          (s.lineDiscountCents + s.orderDiscountCents + s.loyaltyDiscountCents) / s.subtotalCents > 0.15,
+      )
+      return {
+        text: `Recorded ${posState.refunds.length} POS refund(s) totaling ${formatMoney(conv(totalRefundsCents), cur)}, and ${highDiscountSales.length} sale(s) with >15% discount.`,
+        refs: [
+          ...posState.refunds.slice(0, 3).map((r) => r.refundNumber),
+          ...highDiscountSales.slice(0, 2).map((s) => s.receiptNumber),
+        ],
+        structuredRows: [
+          { label: 'Total Refunds', value: `${posState.refunds.length} (${formatMoney(conv(totalRefundsCents), cur)})` },
+          { label: 'High-Discount Sales (>15%)', value: String(highDiscountSales.length) },
+        ],
+        actionPath: '/pos/sales',
+        actionLabel: 'Review POS Sales',
+        followUps: ['How much did we sell today?'],
+      }
+    }
+  }
 
   const cashPos = computeCashPosition(
     state.bankAccounts,
@@ -312,8 +516,47 @@ export interface ExtendedAnomaly {
   linkedRoute: string
 }
 
-export function detectExtendedAnomalies(state: PlatformState): ExtendedAnomaly[] {
+export function detectExtendedAnomalies(state: PlatformState, posState?: POSState): ExtendedAnomaly[] {
   const anomalies: ExtendedAnomaly[] = []
+
+  if (posState) {
+    for (const sale of posState.sales) {
+      if (sale.status === 'Voided') continue
+      const totalDisc = sale.lineDiscountCents + sale.orderDiscountCents + sale.loyaltyDiscountCents
+      if (sale.subtotalCents > 0 && totalDisc / sale.subtotalCents > 0.15) {
+        anomalies.push({
+          id: `anom-pos-disc-${sale.id}`,
+          caseId: `POS-${sale.receiptNumber}`,
+          transactionRef: sale.receiptNumber,
+          category: 'Unusual POS Discount',
+          severity: 'Medium',
+          confidence: 91,
+          title: `High Discount (${Math.round((totalDisc / sale.subtotalCents) * 100)}%) on ${sale.receiptNumber}`,
+          explanation: `Sale ${sale.receiptNumber} applied ${formatMoney(totalDisc, sale.currency)} in discounts on ${formatMoney(sale.subtotalCents, sale.currency)} subtotal.`,
+          evidence: [`Cashier: ${sale.cashierName}`, `Store: ${sale.storeId}`],
+          estimatedExposureCents: totalDisc,
+          recommendedAction: 'Review discount authorization and promo code usage.',
+          linkedRoute: '/pos/sales',
+        })
+      }
+      if (!sale.journalEntryId) {
+        anomalies.push({
+          id: `anom-pos-nogl-${sale.id}`,
+          caseId: `POS-GL-${sale.receiptNumber}`,
+          transactionRef: sale.receiptNumber,
+          category: 'Missing POS Accounting Posting',
+          severity: 'High',
+          confidence: 98,
+          title: `POS Sale ${sale.receiptNumber} missing GL journal`,
+          explanation: `Completed sale ${sale.receiptNumber} (${formatMoney(sale.totalCents, sale.currency)}) has no linked General Ledger journal entry.`,
+          evidence: [`Status: ${sale.status}`, `Date: ${sale.date}`],
+          estimatedExposureCents: sale.totalCents,
+          recommendedAction: 'Post adjustment journal via Integration Health.',
+          linkedRoute: '/integrations',
+        })
+      }
+    }
+  }
 
   // 1. High-value or flagged bank transactions
   for (const tx of state.bankTransactions) {
