@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: otzar-postgres
+    environment:
+      POSTGRES_USER: otzar
+      POSTGRES_PASSWORD: otzar_dev_password
+      POSTGRES_DB: otzar_ai
+    ports:
+      - '5432:5432'
+    volumes:
+      - otzar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U otzar -d otzar_ai']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: otzar-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://otzar:otzar_dev_password@postgres:5432/otzar_ai
+      USE_PGLITE: 'false'
+      AUTO_SEED_DEMO: 'true'
+      JWT_ACCESS_SECRET: otzar-local-docker-access-secret-32chars-min
+      JWT_REFRESH_SECRET: otzar-local-docker-refresh-secret-32chars-min
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - '4000:4000'
+
+volumes:
+  otzar_pgdata:
